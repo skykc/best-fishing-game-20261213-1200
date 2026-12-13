@@ -1,42 +1,75 @@
-// Top HUD: title rule, clock, bell countdown, coins, gear and the score.
-import { clockOf, coins, kg } from '../core/format.js';
-import { phaseAt, minutesToBell } from '../core/clock.js';
-import { SPOTS } from '../data/spots.js';
-import { BAITS } from '../data/baits.js';
-import { RODS } from '../data/rods.js';
-import { WEATHER, CURRENTS } from '../data/weather.js';
-import { logTotals } from '../systems/logbook.js';
-import { scoreParts, SCORE_FORMULA } from '../systems/score.js';
-import { biteRateText } from '../systems/bite-rate.js';
-import { maraRank } from '../systems/rival-board.js';
-import { panel, text, shadowText } from './text.js';
-export function drawHud(ctx, state, W) {
-  panel(ctx, 12, 10, 1256, 86, 'rgba(3,30,44,0.86)');
-  shadowText(ctx, 'LANTERN COVE', 26, 44, 34, '#ffd166');
-  text(ctx, 'The market bell rings once — sell the day before it stops.', 28, 70, 17, '#ffe8c2');
-  const t = logTotals(state), s = scoreParts(state);
-  text(ctx, clockOf(state.minutes) + '  ' + phaseAt(state.minutes).name, 470, 40, 24, '#ffffff');
-  const toBell = minutesToBell(state.minutes);
-  text(ctx, state.bellRung ? 'BELL RUNG — half price!' :
-    'Bell in ' + Math.floor(toBell / 60) + 'h ' + (toBell % 60) + 'm',
-    470, 68, 18, state.bellRung ? '#ff5964' : '#ffd166');
-  text(ctx, 'SCORE ' + s.total.toLocaleString('en-US'), 700, 42, 30, '#ffd60a');
-  text(ctx, 'dock rank #' + maraRank(state) + ' of 9 · coins ' + coins(state.coins), 700, 70, 17, '#ffe8c2');
-  text(ctx, 'LOGBOOK ' + t.count + ' fish · ' + kg(t.kg) + ' · ' + coins(t.value),
-    928, 40, 18, '#a7f3d0');
-  text(ctx, t.unsold + ' unsold worth ' + coins(t.unsoldValue) + ' · casts ' +
-    state.casts + ' · hooked ' + state.hooks, 928, 68, 15, '#cfeef5');
-  // second strip: spot, gear, weather, bite maths, formula
-  panel(ctx, 12, 102, 1256, 58, 'rgba(3,30,44,0.72)', '#2a9d8f');
-  const spot = SPOTS[state.spot];
-  text(ctx, 'SPOT ' + (state.spot + 1) + '/8 ' + spot.name + ' · ' + spot.depth +
-    ' m deep · mostly ' + spot.dominant, 26, 126, 17, '#ffffff');
-  text(ctx, 'ROD ' + RODS[state.rod].name + ' (' + RODS[state.rod].power + ' m, line ' +
-    RODS[state.rod].lineKg + ' kg) · BAIT ' + BAITS[state.bait].name +
-    ' (+' + BAITS[state.bait].bonus + '%)', 26, 150, 16, '#ffe8c2');
-  text(ctx, WEATHER[state.weather].name + ' · ' + CURRENTS[state.current] +
-    ' · wind ' + WEATHER[state.weather].wind + ' kn', 760, 126, 17, '#a8dadc');
-  text(ctx, biteRateText(state), 760, 150, 15, '#ffd166');
-  ctx.fillStyle = 'rgba(3,30,44,0.78)'; ctx.fillRect(196, 164, 888, 24);
-  text(ctx, SCORE_FORMULA, W / 2, 181, 14.5, '#ffe8c2', 'center', 700);
+// Top HUD: title rule, clock, weather, ground, gear, purse and the day
+// totals. Footer strip prints the counted scale on every frame.
+import { INK, PAPER, BRASS, BRASS_LIGHT, VERMILION } from '../feel/palette.js';
+import { VIEW, FOOTER } from '../config.js';
+import { timeLabel, dayLabel } from '../systems/clock.js';
+import { groundName } from '../data/waters.js';
+import { totals, scoreBreakdown } from '../systems/logbook.js';
+import { hotSpecies, trendArrow } from '../systems/market.js';
+
+export function panel(ctx, x, y, w, h, alpha = 0.92) {
+  ctx.fillStyle = `rgba(244,234,210,${alpha})`;
+  ctx.strokeStyle = BRASS; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill(); ctx.stroke();
+}
+export function drawHud(ctx, state) {
+  panel(ctx, 14, 12, 1252, 86);
+  ctx.fillStyle = INK; ctx.textAlign = 'left';
+  ctx.font = 'bold 30px Georgia';
+  ctx.fillText('TIDELEDGER', 30, 48);
+  ctx.font = 'italic 15px Georgia';
+  ctx.fillText('Every cast is priced before it lands.', 30, 72);
+  ctx.font = 'bold 17px Georgia'; ctx.textAlign = 'right';
+  ctx.fillText(`${dayLabel(state.clock)} · ${timeLabel(state.clock)}`, 1250, 40);
+  ctx.font = '14px Georgia';
+  ctx.fillText(`${state.clock.weather.name} (bite ${state.clock.weather.bite >= 0 ? '+' : ''}${state.clock.weather.bite}%) · ${state.clock.weather.note}`, 1250, 62);
+  ctx.fillText(`Purse ${state.coins}c · casts ${state.casts} · landed ${state.landed} · lost ${state.lost}`, 1250, 84);
+  ctx.textAlign = 'left'; ctx.font = 'bold 15px Georgia';
+  ctx.fillText(`Ground: ${groundName(state.water, state.band)} · clarity ${state.water.clarity}% · current ${state.water.current}/9`, 430, 40);
+  ctx.font = '14px Georgia';
+  ctx.fillText(`Bait: ${state.bait.name} (+${state.bait.bonus}% match) · Rod: ${state.rod.name} (power ×${state.rod.power})`, 430, 62);
+  const t = totals(state.book);
+  ctx.fillText(`Today: ${t.count} fish · ${t.kg} kg · ${t.coins}c · forms seen ${state.book.formsSeen.size}/576`, 430, 84);
+  drawHotStrip(ctx, state);
+  drawFooter(ctx, state);
+}
+function drawHotStrip(ctx, state) {
+  const hot = hotSpecies(state.prices, 4);
+  panel(ctx, 14, 106, 560, 34, 0.88);
+  ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+  ctx.fillText(`MARKET ${timeLabel(state.clock)} — HOT:`, 26, 128);
+  let x = 196;
+  for (const h of hot) {
+    ctx.fillStyle = h.mult >= 1.8 ? VERMILION : INK;
+    const label = `${h.name} ${h.perKg}c/kg ${trendArrow(h.mult)} ×${h.mult.toFixed(1)}`;
+    ctx.fillText(label, x, 128);
+    x += ctx.measureText(label).width + 18;
+    if (x > 540) break;
+  }
+  ctx.fillStyle = BRASS_LIGHT;
+}
+function drawFooter(ctx, state) {
+  ctx.fillStyle = 'rgba(7,48,60,0.92)';
+  ctx.fillRect(0, VIEW.h - 30, VIEW.w, 30);
+  ctx.fillStyle = PAPER; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center';
+  const score = scoreBreakdown(state.book, state.ordersDone);
+  ctx.fillText(`${FOOTER}  ·  SCORE ${score.total}`, VIEW.w / 2, VIEW.h - 10);
+}
+export function drawBanner(ctx, state) {
+  if (state.bannerTimer <= 0 || !state.banner) return;
+  ctx.font = 'bold 40px Georgia'; ctx.textAlign = 'center';
+  const w = ctx.measureText(state.banner).width + 56;
+  panel(ctx, (VIEW.w - w) / 2, 150, w, 62, 0.94);
+  ctx.fillStyle = INK;
+  ctx.fillText(state.banner, VIEW.w / 2, 192);
+}
+export function drawLog(ctx, state) {
+  panel(ctx, 14, 470, 404, 212, 0.88);
+  ctx.fillStyle = INK; ctx.textAlign = 'left';
+  ctx.font = 'bold 15px Georgia';
+  ctx.fillText('PIER LOG — latest entries', 28, 494);
+  ctx.font = '13px Georgia';
+  state.log.slice(0, 7).forEach((line, i) => {
+    ctx.fillText(line.length > 58 ? line.slice(0, 57) + '…' : line, 28, 518 + i * 22);
+  });
 }

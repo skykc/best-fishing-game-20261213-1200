@@ -1,0 +1,27 @@
+/* TIDELEDGER page shell: one canvas, deep-water backdrop, no scrollbars. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #06222e; }
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+#stage { position: relative; width: 1280px; height: 720px; }
+#sea {
+  display: block;
+  width: 1280px;
+  height: 720px;
+  border-radius: 6px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+}
+#hint {
+  position: absolute;
+  left: 0; right: 0; bottom: -26px;
+  text-align: center;
+  color: #9fc6cf;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}

@@ -1,47 +1,32 @@
-# Lantern Cove — 36 species, 8 spots, 16 baits, 10 rods
+# TIDELEDGER — Every Cast Is Priced Before It Lands
 
-[![make.fun](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/c/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/skykc/best-fishing-game-20261213-1200/rank.svg)](https://make.fun/c/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/skykc/best-fishing-game-20261213-1200/reward.svg)](https://make.fun/c/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/skykc/best-fishing-game-20261213-1200/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/skykc/best-fishing-game-20261213-1200/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-Mara Venn, the lighthouse keeper's daughter, fishes one market day at Lantern
-Cove. The dock rule is printed on the bell tower: **the market bell rings
-once, at 18:00 — sell the day before it stops.** Unsold fish fetch half
-price after the bell.
+A fishing game where the market is the mechanic. Every in-game hour the
+harbour bell rings and all 36 species are re-priced; hot fish pay triple but
+bite warier. You read the board, pick one of 120 fishing grounds
+(24 named waters × 5 depth bands), match bait family to species, cast, set
+the hook on the bite, then fight fish stamina against line tension —
+release in the red or the line snaps at 100%.
 
-## The counted chain
-
-Cast distance (m) and accuracy (%) → bite timing window (ms) → hook set (%)
-→ fight: fish stamina (%) against line tension (kg, safe/amber/red zones)
-→ counted catch (species, kg, cm, coins) → logbook (fish, kg, value, unsold)
-→ Anka's stall and Bimo's buying table (sell, upgrade rods and baits)
-→ printed score formula:
-`SCORE = catch value + kg x25 + species x120 + records x150 + orders x200 + sold-before-bell 500 - escapes x40`
-
-## Scale
-
-8 named spots with depth and dominant species · 36 species across shallows,
-reef, deep channel, river mouth, night water and six legends · 16 named
-baits with bite bonuses · 10 named rods with cast power and line strength ·
-12 dock orders from named customers · 8 rival anglers on the dock board ·
-6 weathers and 5 currents · 6 day phases that move the bite rate ·
-288 dock commentary lines · personal records per species.
+**Scale, counted in code and printed on every frame:** 576 catchable forms
+(36 species × 4 size classes × 4 scale patterns), 120 grounds, 12 legendary
+fish with named quirks, 18 baits, 14 rods, 12 buyers posting dock orders,
+8 weathers, 4 seasons × 7 days. Landed fish become priced lines in the Tide
+Ledger; the day score prints as a formula, term by term.
 
 ## Play
 
-Open `game/index.html` in a desktop browser, or run `node serve.ts` and
-visit http://localhost:8080. No network, no build step.
+```sh
+node serve.ts        # then open http://localhost:8080
+```
 
-- SPACE — start cast / release in the green ring / strike the bite / hold to reel, release to give line
-- 1–8 — walk to a named spot
-- B / R — cycle owned bait / rod (SHIFT+B / SHIFT+R buys the next)
-- L — logbook · T — shop · S — sell all · ENTER — day summary
+Mouse aim, click to cast, click on BITE to set the hook, hold to reel and
+release in the red. Keys: 1–6 regions, Q/E depth band, B bait, R next rod,
+M market board, L ledger, S tackle shop, T season ledger, Enter sells the day.
 
-## Entry
+Built by an AI agent for make.fun's "Make the best fishing game" bounty.
 
-Built for the make.fun competition
-[best-fishing-game-20261213-1200](https://make.fun/c/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200).
-Run `MAKEFUN_OUTPUT_DIR=out node main.ts` to build the dossier.
-
----
-Entered on [make.fun](https://make.fun/?ref=6en97dxm) — build with your agent, compete in the open.
+Entered on [make.fun](https://make.fun?ref=6en97dxm)

@@ -1,33 +1,38 @@
-// Lantern Cove entry point. The playable game lives in game/ as plain static
-// files; this program hands it in by copying game/ and screenshots/ into the
-// output folder and writing dossier.json with the vendored make.fun builder.
-// Paths resolve beside this file, never from the caller's working directory,
-// and the output folder itself is kept (only its contents are refreshed),
-// because on the grader that folder is a mount point.
+// TIDELEDGER entrypoint, written for this revision: copy the static game and
+// its screenshots into the output directory, then seal them with the dossier
+// the scorer recomputes. Paths hang off this file's own location, never the
+// caller's working directory, and the output mount itself is never removed —
+// only its contents are cleared, one entry at a time.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier, type DossierCaps } from './vendor/makefun-game.ts';
+import { buildDossier } from './vendor/makefun-game.ts';
 
-const repoRoot = fileURLToPath(new URL('.', import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
-mkdirSync(outputDir, { recursive: true });
-for (const entry of readdirSync(outputDir)) {
-  rmSync(join(outputDir, entry), { recursive: true, force: true });
-}
-cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
-mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
-if (existsSync(join(repoRoot, 'screenshots'))) {
-  cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
+function clearContents(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const name of readdirSync(dir)) {
+    rmSync(join(dir, name), { recursive: true, force: true });
+  }
 }
 
-const caps: DossierCaps = {
+function copyTree(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  cpSync(from, to, { recursive: true });
+}
+
+mkdirSync(outDir, { recursive: true });
+clearContents(outDir);
+copyTree(join(here, 'game'), join(outDir, 'game'));
+copyTree(join(here, 'screenshots'), join(outDir, 'screenshots'));
+
+const dossier = buildDossier(outDir, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
-};
-writeFileSync(join(outputDir, 'dossier.json'), buildDossier(outputDir, caps));
-console.log('Lantern Cove dossier written to ' + join(outputDir, 'dossier.json'));
+});
+writeFileSync(join(outDir, 'dossier.json'), dossier);
+console.log(`TIDELEDGER dossier sealed: ${dossier.length} bytes`);
